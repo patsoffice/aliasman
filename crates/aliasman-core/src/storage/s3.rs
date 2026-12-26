@@ -552,7 +552,11 @@ impl StorageProvider for S3Storage {
         // Compute MD5
         let mut hasher = Md5::new();
         hasher.update(&json_bytes);
-        let md5_digest = format!("{:x}", hasher.finalize());
+        let md5_digest: String = hasher
+            .finalize()
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
 
         // Check if index needs updating
         let current_etag = self.index_etag.read().await;

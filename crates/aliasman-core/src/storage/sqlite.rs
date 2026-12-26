@@ -49,10 +49,12 @@ impl SqliteStorage {
             }
         }
 
-        sqlx::query(&format!("PRAGMA user_version = {SCHEMA_VERSION}"))
-            .execute(pool)
-            .await
-            .map_err(|e| Error::Storage(Box::new(e)))?;
+        sqlx::query(sqlx::AssertSqlSafe(format!(
+            "PRAGMA user_version = {SCHEMA_VERSION}"
+        )))
+        .execute(pool)
+        .await
+        .map_err(|e| Error::Storage(Box::new(e)))?;
 
         Ok(())
     }
@@ -500,10 +502,13 @@ mod tests {
             .unwrap();
 
         // Set version beyond what we support.
-        sqlx::query(&format!("PRAGMA user_version = {}", SCHEMA_VERSION + 1))
-            .execute(&pool)
-            .await
-            .unwrap();
+        sqlx::query(sqlx::AssertSqlSafe(format!(
+            "PRAGMA user_version = {}",
+            SCHEMA_VERSION + 1
+        )))
+        .execute(&pool)
+        .await
+        .unwrap();
 
         // Extract the raw connection's database path won't work for :memory:,
         // so we test the migrate path directly.

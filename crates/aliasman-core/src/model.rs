@@ -100,7 +100,7 @@ pub struct AliasFilter {
 
 /// Generate a random hex alias string of the specified length (max 32).
 pub fn generate_random_alias(length: usize) -> String {
-    use rand::Rng;
+    use rand::RngExt;
 
     let length = length.min(32);
     let mut rng = rand::rng();

@@ -193,14 +193,11 @@ pub trait UserStore: Send + Sync {
 // --- Password hashing helpers (shared by implementations) ---
 
 pub(crate) fn hash_password(password: &str) -> Result<String, AuthError> {
-    use argon2::password_hash::rand_core::OsRng;
-    use argon2::password_hash::SaltString;
     use argon2::{Argon2, PasswordHasher};
 
-    let salt = SaltString::generate(&mut OsRng);
-    let argon2 = Argon2::default();
-    argon2
-        .hash_password(password.as_bytes(), &salt)
+    // argon2 0.6 generates a random salt itself (default `getrandom` feature).
+    Argon2::default()
+        .hash_password(password.as_bytes())
         .map(|h| h.to_string())
         .map_err(|e| AuthError::Store(format!("password hashing failed: {}", e).into()))
 }
@@ -218,9 +215,45 @@ pub(crate) fn verify_password(password: &str, hash: &str) -> Result<(), AuthErro
 pub(crate) fn generate_session_token() -> String {
     use base64::engine::general_purpose::URL_SAFE_NO_PAD;
     use base64::Engine;
-    use rand::RngCore;
+    use rand::Rng;
 
     let mut bytes = [0u8; 32];
     rand::rng().fill_bytes(&mut bytes);
     URL_SAFE_NO_PAD.encode(bytes)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hash_then_verify_round_trips() {
+        let hash = hash_password("hunter2").unwrap();
+        assert!(hash.starts_with("$argon2id$"));
+        verify_password("hunter2", &hash).unwrap();
+        assert!(matches!(
+            verify_password("wrong", &hash),
+            Err(AuthError::InvalidCredentials)
+        ));
+    }
+
+    /// A hash produced by argon2 0.5.3 (the version before the 0.6 upgrade).
+    /// Stored user records hold hashes like this, so they must keep verifying.
+    #[test]
+    fn verifies_hash_from_argon2_0_5() {
+        let legacy = "$argon2id$v=19$m=19456,t=2,p=1$BV9C57ibTLmDAoSmo1sKvQ$c+QromzN7ynBt7Q8M3KhC5Lij18dfS4wmnHnIoOFA60";
+        verify_password("correct horse battery staple", legacy).unwrap();
+        assert!(verify_password("wrong", legacy).is_err());
+    }
+
+    #[test]
+    fn session_tokens_are_unique_and_url_safe() {
+        let a = generate_session_token();
+        let b = generate_session_token();
+        assert_ne!(a, b);
+        assert_eq!(a.len(), 43); // 32 bytes, base64 without padding
+        assert!(a
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'));
+    }
 }

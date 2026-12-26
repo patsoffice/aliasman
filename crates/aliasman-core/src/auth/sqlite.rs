@@ -52,10 +52,12 @@ impl SqliteUserStore {
             }
         }
 
-        sqlx::query(&format!("PRAGMA user_version = {SCHEMA_VERSION}"))
-            .execute(pool)
-            .await
-            .map_err(|e| AuthError::Store(Box::new(e)))?;
+        sqlx::query(sqlx::AssertSqlSafe(format!(
+            "PRAGMA user_version = {SCHEMA_VERSION}"
+        )))
+        .execute(pool)
+        .await
+        .map_err(|e| AuthError::Store(Box::new(e)))?;
 
         Ok(())
     }
