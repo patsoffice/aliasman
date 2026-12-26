@@ -210,6 +210,24 @@ cargo install --path crates/aliasman-cli
 cargo install --path crates/aliasman-web
 ```
 
+**Optional: a Nix dev shell.** `flake.nix` pins the Rust toolchain (cargo, rustc,
+clippy, rustfmt) along with pkg-config, cmake, OpenSSL on Linux, `cargo-audit`,
+`cargo-edit`, `just` and `jq`. The `justfile` wraps common tasks: `just update`
+(Cargo.lock and flake.lock), `just outdated` and `just upgrade` (major version
+bumps), `just audit`, and `just check` (the same checks CI runs). You don't need
+the shell; a system Rust works fine.
+
+```sh
+nix develop                  # enter the shell
+nix develop -c cargo test    # or run one command without entering
+```
+
+With [direnv](https://direnv.net), run `direnv allow` once and the shell loads
+whenever you `cd` into the repo. [nix-direnv](https://github.com/nix-community/nix-direnv)
+caches it, so reloading is fast.
+
+`shell.nix` is a flake-compat shim for anyone without flakes enabled.
+
 ## Configuring
 
 Create a configuration file at `~/.config/aliasman/config.toml`, or run `aliasman config`

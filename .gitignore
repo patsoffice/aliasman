@@ -23,3 +23,7 @@ Thumbs.db
 **/*.rs.bk
 
 .beads/.br_recovery/**
+
+# Nix
+.direnv/
+result
